@@ -278,11 +278,11 @@ export function calculateMonthOverview({
   );
 
   const getCardQ = (p) => {
-    const card = cardsMap[p.cardId];
-    // Si la tarjeta está configurada para Quincena 15, pertenece a Q1
-    if (card?.q === '1') return '1';
-    // Si tiene fecha de pago, se asigna por la fecha real del flujo de caja (días 15 al 29 = Q1)
+    // Regla estricta por fecha real del flujo de caja:
+    // - Días 15 al 29 -> Quincena del 15 ('1')
+    // - Días 30, 31 y 1 al 14 -> Quincena del 30 ('2')
     if (p.date) return getQuincenaFromDate(p.date);
+    const card = cardsMap[p.cardId];
     return card?.q || '2';
   };
 
@@ -312,27 +312,16 @@ export function calculateMonthOverview({
     return name.includes('av villas') || credits.some(c => c.fixedLinkedName && name.includes(c.fixedLinkedName.toLowerCase()));
   };
 
-  // 5. Asignación estricta de quincenas para obligaciones fijas:
-  // - Toda obligación fija configurada originalmente en la Quincena del 15 (Luz, Gas, Comida, etc.)
-  //   pertenece SIEMPRE a la Quincena del 15 (sin importar si la factura se pagó el 14 o el 15).
-  // - Las obligaciones fijas de la Quincena 30 pertenecen a la 30, EXCEPTO si se adelantaron y pagaron
-  //   en la Quincena del 15 (ej. Cuota Banco AV Villas pagada el 20 de noviembre).
+  // 5. Asignación estricta de quincenas para obligaciones fijas según fecha real de pago:
+  // - Días 15 al 29 -> Quincena del 15 ('1')
+  // - Días 30, 31 y 1 al 14 -> Quincena del 30 ('2')
+  // Si no tiene fecha registrada, se usa la quincena configurada en la obligación.
   const getFixedQ = (fp) => {
+    if (fp.date) {
+      return getQuincenaFromDate(fp.date);
+    }
     const fixedInfo = fixedMap[fp.fixedId];
-    const originalQ = String(fp.q || fixedInfo?.q || '1');
-
-    // Si la obligación original es de la Quincena 15, SIEMPRE pertenece a la Quincena 15
-    if (originalQ === '1') {
-      return '1';
-    }
-
-    // Si era originalmente de la Quincena 30:
-    // Si se pagó por anticipado en la Quincena 15 (días 15 al 29), se traslada a la Quincena del 15
-    if (fp.date && getQuincenaFromDate(fp.date) === '1') {
-      return '1';
-    }
-
-    return '2';
+    return String(fp.q || fixedInfo?.q || '1');
   };
 
   const fixedPaymentsQ1 = fixedPaymentsInMonth.filter(fp => {

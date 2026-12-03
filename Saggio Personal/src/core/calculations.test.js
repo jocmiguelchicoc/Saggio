@@ -502,40 +502,46 @@ describe('Cálculos financieros - Reglas de Negocio', () => {
     expect(q2AvItems.length).toBe(0);
   });
 
-  it('Obligaciones de Q15 (Luz y Gas) pagadas el 14 de noviembre pertenecen a la Quincena del 15 y NO a la Quincena del 30', () => {
+  it('Regla estricta de quincenas por fecha: abono de $650.000 a tarjeta Q1 el 2 de diciembre va a Quincena del 30 y NO a Quincena del 15', () => {
+    const cards = [
+      { id: 1, name: 'American Express (*2900)', initial: 3387774, monthly: 300000, q: '1' },
+    ];
+    const allCardPayments = [
+      { id: 10, cardId: 1, type: CARD_PAYMENT_TYPES.ABONO, amount: 650000, date: '2026-12-02' },
+    ];
     const fixedList = [
       { id: 1, name: 'Luz', amount: 50000, q: '1', cat: 'Servicios' },
       { id: 2, name: 'Gas', amount: 21000, q: '1', cat: 'Servicios' },
-      { id: 3, name: 'Arriendo', amount: 1200000, q: '2', cat: 'Vivienda' },
     ];
     const fixedPaymentsInMonth = [
-      { id: '1_2026-11', fixedId: 1, name: 'Luz', amount: 50000, date: '2026-11-14', q: '1' },
-      { id: '2_2026-11', fixedId: 2, name: 'Gas', amount: 21000, date: '2026-11-14', q: '1' },
+      { id: '1_2026-12', fixedId: 1, name: 'Luz', amount: 50000, date: '2026-12-02', q: '1' },
     ];
     const settings = { q1: 929000, q2: 929000 };
 
     const overview = calculateMonthOverview({
-      cards: [],
-      allCardPayments: [],
+      cards,
+      allCardPayments,
       fixedList,
       fixedPaymentsInMonth,
       movesInMonth: [],
       credits: [],
       allCreditPayments: [],
       settings,
-      ym: '2026-11',
-      currentYM: '2026-11',
+      ym: '2026-12',
+      currentYM: '2026-12',
     });
 
-    // En Quincena 15 deben estar Luz ($50.000) y Gas ($21.000) = $71.000
-    expect(overview.q1.spent).toBe(71000);
-    expect(overview.q1.paidItems.length).toBe(2);
-    expect(overview.q1.paidItems.map(i => i.name)).toContain('Luz');
-    expect(overview.q1.paidItems.map(i => i.name)).toContain('Gas');
+    // El 2 de diciembre pertenece a la Quincena del 30 (días 30 al 14),
+    // incluso si la tarjeta o gasto fijo fue configurado originalmente en Q15.
+    expect(overview.q1.spent).toBe(0);
+    expect(overview.q1.paidItems.length).toBe(0);
+    expect(overview.q1.remaining).toBe(929000);
 
-    // En Quincena 30 debe estar LIMPIO (0 pagos realizados)
-    expect(overview.q2.spent).toBe(0);
-    expect(overview.q2.paidItems.length).toBe(0);
+    expect(overview.q2.cardSpent).toBe(650000);
+    expect(overview.q2.fixedSpent).toBe(50000);
+    expect(overview.q2.spent).toBe(700000);
+    expect(overview.q2.paidItems.length).toBe(2);
+    expect(overview.q2.remaining).toBe(229000);
   });
 
   it('Dinero en efectivo para mí: apartar $97.000 el 25 de noviembre descuenta de la cuenta de Q15 y queda disponible como efectivo personal', () => {

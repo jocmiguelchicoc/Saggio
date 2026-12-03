@@ -1,4 +1,4 @@
-const CACHE_NAME = 'saggio-cache-v18';
+const CACHE_NAME = 'saggio-cache-v19';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
