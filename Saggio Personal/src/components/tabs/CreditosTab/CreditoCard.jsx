@@ -16,15 +16,6 @@ export function CreditoCard({
 
   if (!metrics) return null;
 
-  const isAdvanceCovered =
-    termPaid >= 30 ||
-    payments.some(p => (p.date && p.date >= '2026-11-15' && p.type === 'cuota') || (p.cuotasPagadas && p.cuotasPagadas >= 30)) ||
-    (credit.nextDueDate && credit.nextDueDate.includes('Enero'));
-
-  const displayDueDate = isAdvanceCovered
-    ? (credit.nextDueDate && !credit.nextDueDate.includes('Diciembre') ? credit.nextDueDate : '02 de Enero de 2027')
-    : (credit.nextDueDate || '02 de Diciembre de 2026');
-
   const {
     originalAmount,
     currentBalance,
@@ -39,6 +30,15 @@ export function CreditoCard({
     estimatedQuota,
     estimatedCapital,
   } = metrics;
+
+  const isAdvanceCovered =
+    termPaid >= 30 ||
+    payments.some(p => (p.date && p.date >= '2026-11-15' && p.type === 'cuota') || (p.cuotasPagadas && p.cuotasPagadas >= 30)) ||
+    (credit.nextDueDate && credit.nextDueDate.includes('Enero'));
+
+  const displayDueDate = isAdvanceCovered
+    ? (credit.nextDueDate && !credit.nextDueDate.includes('Diciembre') ? credit.nextDueDate : '02 de Enero de 2027')
+    : (credit.nextDueDate || '02 de Diciembre de 2026');
 
   return (
     <div
